@@ -69,7 +69,6 @@ export default function Portfolio() {
                     const title = card.title;
                     const srcImg = card.imgSrc;
                     const folder = card.folder;
-                    const numImg = card.num;
                     return (
                         <Box
                             component="article"
@@ -90,8 +89,7 @@ export default function Portfolio() {
                                 rel="noopener noreferrer"
                                 underline="none"
                                 component={NavLink}
-                                to="/gallery"
-                                state={{ folder: folder, num: numImg }}
+                                to={`/gallery/${folder}`}
                                 sx={{
                                     display: "flex",
                                     flexDirection: "column",
@@ -108,6 +106,7 @@ export default function Portfolio() {
                                 <Avatar
                                     variant="square"
                                     src={portfolioImages[`../img/Ressources/portfolio/${srcImg}.webp`]}
+                                    alt={title}
                                     sx={{
                                         minHeight: "40svh",
                                         width: "100%",

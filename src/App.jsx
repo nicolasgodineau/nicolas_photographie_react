@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 // Routage
-import { Routes, Route, useLocation } from "react-router";
+import { Routes, Route, Navigate, useLocation } from "react-router";
 
 // CSS & MUI
 import { ThemeProvider } from "@mui/material/styles";
@@ -8,35 +8,51 @@ import { CssBaseline } from "@mui/material";
 import { createCustomTheme } from "./theme";
 
 // Componentes & Pages & Autre
-import Home from "./pages/Home.jsx";
-import Portfolio from "./pages/Portfolio.jsx";
-import Gallery from "./pages/Gallery.jsx";
-import Contact from "./pages/Contact.jsx";
 import Footer from "./components/Footer.jsx";
 import Nav from "./components/Nav.jsx";
 
 import AOS from "aos";
 
+// Pages chargées à la demande pour alléger le bundle initial
+const Home = lazy(() => import("./pages/Home.jsx"));
+const Portfolio = lazy(() => import("./pages/Portfolio.jsx"));
+const Gallery = lazy(() => import("./pages/Gallery.jsx"));
+const Contact = lazy(() => import("./pages/Contact.jsx"));
+const NotFound = lazy(() => import("./pages/NotFound.jsx"));
+
+const COLOR_MODE_KEY = "colorMode";
+
+// Mode mémorisé si l'utilisateur l'a déjà choisi, sinon préférence du navigateur
+const getInitialColorMode = () => {
+    try {
+        const storedMode = localStorage.getItem(COLOR_MODE_KEY);
+        if (storedMode === "light" || storedMode === "dark") {
+            return storedMode;
+        }
+    } catch {
+        // localStorage indisponible (navigation privée, cookies bloqués…)
+    }
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+};
+
 export default function App() {
     const location = useLocation();
 
     // État pour stocker le mode de couleur actuel
-    const [colorMode, setColorMode] = useState("light");
+    const [colorMode, setColorMode] = useState(getInitialColorMode);
 
     // Fonction pour basculer manuellement entre les modes clair et sombre
     const toggleTheme = () => {
-        setColorMode((prevMode) => (prevMode === "light" ? "dark" : "light"));
+        const newMode = colorMode === "light" ? "dark" : "light";
+        setColorMode(newMode);
+        try {
+            localStorage.setItem(COLOR_MODE_KEY, newMode);
+        } catch {
+            // Le choix ne sera simplement pas mémorisé
+        }
     };
-
-    // Détecte automatiquement la préférence du navigateur
-    useEffect(() => {
-        const prefersDarkMode = window.matchMedia(
-            "(prefers-color-scheme: dark)"
-        ).matches;
-
-        // Défini le mode de couleur en fonction des préférences du navigateur
-        setColorMode(prefersDarkMode ? "dark" : "light");
-    }, []);
 
     // Créer le thème en fonction du mode de couleur actuel
     const theme = createCustomTheme(colorMode);
@@ -70,12 +86,20 @@ export default function App() {
         <ThemeProvider theme={theme}>
             <CssBaseline />
             {isHome ? null : <Nav toggleTheme={toggleTheme} />}
-            <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/portfolio" element={<Portfolio />} />
-                <Route path="/gallery" element={<Gallery />} />
-                <Route path="/contact" element={<Contact />} />
-            </Routes>
+            <Suspense fallback={null}>
+                <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/portfolio" element={<Portfolio />} />
+                    <Route path="/gallery/:folder" element={<Gallery />} />
+                    <Route path="/contact" element={<Contact />} />
+                    {/* Ancien lien sans galerie : retour au portfolio */}
+                    <Route
+                        path="/gallery"
+                        element={<Navigate to="/portfolio" replace />}
+                    />
+                    <Route path="*" element={<NotFound />} />
+                </Routes>
+            </Suspense>
 
             {isHome ? null : <Footer />}
         </ThemeProvider>

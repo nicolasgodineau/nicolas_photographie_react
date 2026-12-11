@@ -2,6 +2,21 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
+const LANGUAGE_KEY = "language";
+
+// Langue mémorisée si l'utilisateur l'a déjà choisie, sinon anglais
+const getInitialLanguage = () => {
+    try {
+        const storedLanguage = localStorage.getItem(LANGUAGE_KEY);
+        if (storedLanguage === "en" || storedLanguage === "fr") {
+            return storedLanguage;
+        }
+    } catch {
+        // localStorage indisponible (navigation privée, cookies bloqués…)
+    }
+    return "en";
+};
+
 i18n.use(initReactI18next).init({
     resources: {
         en: {
@@ -19,7 +34,14 @@ i18n.use(initReactI18next).init({
                 changeLanguage: "Change language",
                 changeMode: "Change mode",
                 showMore: "Show More",
+                gallery: {
+                    photoAlt: "{{gallery}} photo {{index}} by Nicolas Godineau",
+                },
+                notFound: {
+                    text: "This page doesn't exist, or no longer exists.",
+                },
                 menu: {
+                    home: "Home",
                     portfolio: "Portfolio",
                     contact: "Contact",
                     instagramLandscape: "Landscape",
@@ -68,25 +90,21 @@ i18n.use(initReactI18next).init({
                             title: "Portrait",
                             imgSrc: "Portfolio01",
                             folder: "portraits",
-                            num: 37,
                         },
                         {
                             title: "Weddings",
                             imgSrc: "Portfolio02",
                             folder: "mariages",
-                            num: 10,
                         },
                         {
                             title: "Landscapes",
                             imgSrc: "Portfolio03",
                             folder: "paysages",
-                            num: 90,
                         },
                         {
                             title: "Real Estate",
                             imgSrc: "Portfolio04",
                             folder: "immobilier",
-                            num: 6,
                         },
                     ],
                 },
@@ -107,7 +125,14 @@ i18n.use(initReactI18next).init({
                 changeLanguage: "Changer de langue",
                 changeMode: "Change le mode",
                 showMore: "Voir plus",
+                gallery: {
+                    photoAlt: "Photo {{index}} de la galerie {{gallery}} par Nicolas Godineau",
+                },
+                notFound: {
+                    text: "Cette page n'existe pas, ou n'existe plus.",
+                },
                 menu: {
+                    home: "Accueil",
                     portfolio: "Portfolio",
                     contact: "Contact",
                     instagramLandscape: "Paysage",
@@ -156,25 +181,21 @@ i18n.use(initReactI18next).init({
                             title: "Portrait",
                             imgSrc: "Portfolio01",
                             folder: "portraits",
-                            num: 37,
                         },
                         {
                             title: "Mariages",
                             imgSrc: "Portfolio02",
                             folder: "mariages",
-                            num: 10,
                         },
                         {
                             title: "Paysages",
                             imgSrc: "Portfolio03",
                             folder: "paysages",
-                            num: 90,
                         },
                         {
                             title: "Immobilier",
                             imgSrc: "Portfolio04",
                             folder: "immobilier",
-                            num: 6,
                         },
                     ],
                 },
@@ -182,10 +203,22 @@ i18n.use(initReactI18next).init({
         },
     },
     fallbackLng: "en",
-    lng: "en",
+    lng: getInitialLanguage(),
     interpolation: {
         escapeValue: false,
     },
+});
+
+document.documentElement.lang = i18n.language;
+
+// Mémorise la langue choisie et met à jour l'attribut lang de la page
+i18n.on("languageChanged", (language) => {
+    document.documentElement.lang = language;
+    try {
+        localStorage.setItem(LANGUAGE_KEY, language);
+    } catch {
+        // Le choix ne sera simplement pas mémorisé
+    }
 });
 
 export default i18n;

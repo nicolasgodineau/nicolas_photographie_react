@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
 // Routage
-import { useLocation } from "react-router";
+import { Navigate, useParams } from "react-router";
+
+// Multilingue
+import { useTranslation } from "react-i18next";
 
 // CSS & MUI
 import { Typography, Grid } from "@mui/material";
@@ -18,27 +21,34 @@ const thumbnails = import.meta.glob("../img/*/Small/*.webp", {
     import: "default",
 });
 
+// Miniatures présentes dans le dossier d'une galerie
+const getFolderImages = (folder) =>
+    Object.keys(thumbnails)
+        .filter((path) => path.startsWith(`../img/${folder}/Small/`))
+        .map((path) => thumbnails[path]);
+
 export default function Gallery() {
-    const location = useLocation("/portfolio");
+    const { folder } = useParams(); // Dossier de la galerie, depuis l'URL (ex. /gallery/paysages)
     const theme = useTheme();
-    const { folder, num } = location.state; // Récupère le nombre d'images et le dossier depuis l'état de location
+    const { t } = useTranslation();
     const [visibleCount, setVisibleCount] = useState(20);
     const [selectedImage, setSelectedImage] = useState(null);
     const [shuffledImagesThumbnail, setShuffledImagesThumbnail] = useState([]);
 
-    // exécuté une seule fois au montage du composant pour mélanger les images
+    const num = getFolderImages(folder).length;
+
+    // Nom de la galerie traduit, repris des cartes du portfolio
+    const portfolioCards = t("portfolio.cards", { returnObjects: true }) || [];
+    const galleryCard = portfolioCards.find((card) => card.folder === folder);
+    const galleryName = galleryCard ? galleryCard.title : folder;
+
+    // exécuté au montage (et au changement de galerie) pour mélanger les images
     useEffect(() => {
-        const imageNames = Array.from(
-            { length: num },
-            (_, index) => `img_${index + 1}.webp`
-        );
-        const thumbnailImages = imageNames
-            .map((imageName) => thumbnails[`../img/${folder}/Small/${imageName}`])
-            .filter(Boolean);
-        const shuffledImages = [...thumbnailImages];
+        const shuffledImages = getFolderImages(folder);
         shuffledImages.sort(() => Math.random() - 0.5);
         setShuffledImagesThumbnail(shuffledImages);
-    }, [folder, num]);
+        setVisibleCount(20);
+    }, [folder]);
 
     // Fonction pour charger plus d'images lorsque le bouton "Voir plus" est cliqué
     const loadMoreImages = () => {
@@ -56,6 +66,14 @@ export default function Gallery() {
     const closeModal = () => {
         setSelectedImage(null);
     };
+
+    // Dossier inexistant : retour au portfolio
+    if (num === 0) {
+        return <Navigate to="/portfolio" replace />;
+    }
+
+    const photoAlt = (index) =>
+        t("gallery.photoAlt", { gallery: galleryName, index: index + 1 });
 
     return (
         <MainContainer>
@@ -102,9 +120,8 @@ export default function Gallery() {
                             }}
                         >
                             <img
-                                variant="square"
                                 src={image}
-                                alt={`Collage ${index + 1}`}
+                                alt={photoAlt(index)}
                                 style={{
                                     width: "100%",
                                     height: "auto",
@@ -115,10 +132,11 @@ export default function Gallery() {
                                     objectFit: "cover",
                                     objectPosition: "50% 50%",
                                     aspectRatio: "1 / 1",
-                                    minHeightt: "100%",
                                 }}
                                 loading="lazy"
-                                onClick={() => openModal(image)}
+                                onClick={() =>
+                                    openModal({ src: image, alt: photoAlt(index) })
+                                }
                             />
                         </Grid>
                     ))}
@@ -134,7 +152,8 @@ export default function Gallery() {
                 <ImageModal
                     open={Boolean(selectedImage)}
                     onClose={closeModal}
-                    imageUrl={selectedImage}
+                    imageUrl={selectedImage.src}
+                    alt={selectedImage.alt}
                 />
             )}
             <BackToTopButton />
