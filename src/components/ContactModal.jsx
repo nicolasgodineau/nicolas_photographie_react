@@ -36,14 +36,23 @@ export default function ContactModal() {
     const {
         handleSubmit,
         control,
+        register,
         reset,
         formState: { errors },
     } = useForm();
 
     const onSubmit = async (data) => {
+        // Champ piège (honeypot) : invisible pour un humain, rempli par les bots.
+        // S'il est rempli, on simule un envoi réussi sans rien transmettre.
+        const { website, ...fields } = data;
+        if (website) {
+            showSuccess();
+            return;
+        }
+
         const formData = new FormData();
-        Object.keys(data).forEach((key) => {
-            formData.append(key, data[key]);
+        Object.keys(fields).forEach((key) => {
+            formData.append(key, fields[key]);
         });
 
         setSendError(false);
@@ -68,6 +77,10 @@ export default function ContactModal() {
             setIsSending(false);
         }
 
+        showSuccess();
+    };
+
+    const showSuccess = () => {
         setIsFormSubmitted(true); // Met à jour l'état pour indiquer que le formulaire a été soumis
         reset(); // Réinitialise les valeurs du formulaire à leurs valeurs par défaut
         setConfettiActive(true);
@@ -188,6 +201,21 @@ export default function ContactModal() {
                                 <Typography variant="h6">
                                     {t("contact.field.title")}
                                 </Typography>
+                                <Box
+                                    component="input"
+                                    type="text"
+                                    tabIndex={-1}
+                                    autoComplete="off"
+                                    aria-hidden="true"
+                                    {...register("website")}
+                                    sx={{
+                                        position: "absolute",
+                                        left: "-10000px",
+                                        width: "1px",
+                                        height: "1px",
+                                        opacity: 0,
+                                    }}
+                                />
                                 <Controller
                                     name="name"
                                     control={control}

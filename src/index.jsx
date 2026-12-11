@@ -9,6 +9,7 @@ import i18n from "./translations.js";
 import { I18nextProvider } from "react-i18next";
 
 // CSS & MUI
+import "@fontsource/poiret-one/latin.css"; // Police auto-hébergée (pas d'appel à Google Fonts)
 import "./index.css";
 
 // Componentes & Pages
