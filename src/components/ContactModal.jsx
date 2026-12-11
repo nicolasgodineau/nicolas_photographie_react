@@ -19,8 +19,13 @@ export default function ContactModal() {
     const [open, setOpen] = useState(false);
     const [isConfettiActive, setConfettiActive] = useState(false);
     const [isFormSubmitted, setIsFormSubmitted] = useState(false);
+    const [isSending, setIsSending] = useState(false);
+    const [sendError, setSendError] = useState(false);
 
     const handleOpen = () => {
+        // Réaffiche le formulaire si un message a déjà été envoyé
+        setIsFormSubmitted(false);
+        setSendError(false);
         setOpen(true);
     };
 
@@ -28,45 +33,41 @@ export default function ContactModal() {
         setOpen(false);
     };
 
-    const validate = (values) => {
-        const errors = {};
-        const requiredFields = ["name", "email", "message"];
-        requiredFields.forEach((field) => {
-            if (!values[field]) {
-                errors[field] = "Required";
-            }
-        });
-        if (
-            values.email &&
-            !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i.test(values.email)
-        ) {
-            errors.email = "Invalid email address";
-        }
-        return errors;
-    };
-
     const {
         handleSubmit,
         control,
         reset,
         formState: { errors },
-    } = useForm({ validate });
+    } = useForm();
 
-    const onSubmit = (data) => {
+    const onSubmit = async (data) => {
         const formData = new FormData();
         Object.keys(data).forEach((key) => {
             formData.append(key, data[key]);
         });
 
-        fetch(
-            "https://public.herotofu.com/v1/9afc0bf0-2061-11ee-8025-97a9fb2f29da",
-            {
-                method: "POST",
-                body: formData,
+        setSendError(false);
+        setIsSending(true);
+        try {
+            const response = await fetch(
+                "https://public.herotofu.com/v1/9afc0bf0-2061-11ee-8025-97a9fb2f29da",
+                {
+                    method: "POST",
+                    body: formData,
+                }
+            );
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
             }
-        ).catch((error) => {
-            console.log("error:", error);
-        });
+        } catch (error) {
+            // On garde la saisie pour que l'utilisateur puisse réessayer
+            console.error("Erreur d'envoi du formulaire de contact :", error);
+            setSendError(true);
+            return;
+        } finally {
+            setIsSending(false);
+        }
+
         setIsFormSubmitted(true); // Met à jour l'état pour indiquer que le formulaire a été soumis
         reset(); // Réinitialise les valeurs du formulaire à leurs valeurs par défaut
         setConfettiActive(true);
@@ -145,8 +146,6 @@ export default function ContactModal() {
                     }}
                 >
                     <FormControl
-                        open={open}
-                        onClose={() => setOpen(false)}
                         component="form"
                         onSubmit={handleSubmit(onSubmit)}
                     >
@@ -222,7 +221,7 @@ export default function ContactModal() {
                                         pattern: {
                                             value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                                             message: t(
-                                                "contact.field.invalideEmail"
+                                                "contact.field.invalidEmail"
                                             ),
                                         },
                                     }}
@@ -265,8 +264,17 @@ export default function ContactModal() {
                                         />
                                     )}
                                 />
+                                {sendError && (
+                                    <Typography
+                                        role="alert"
+                                        color={theme.palette.error.main}
+                                    >
+                                        {t("contact.field.sendError")}
+                                    </Typography>
+                                )}
                                 <Button
                                     type="submit"
+                                    disabled={isSending}
                                     sx={{
                                         width: "100%",
                                         padding: "12px 44px",
@@ -284,7 +292,9 @@ export default function ContactModal() {
                                     }}
                                     variant="text"
                                 >
-                                    {t("contact.field.submit")}
+                                    {isSending
+                                        ? t("contact.field.sending")
+                                        : t("contact.field.submit")}
                                 </Button>
                             </Box>
                         )}
